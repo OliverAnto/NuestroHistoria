@@ -3246,9 +3246,13 @@
         memoryTimelineDetail.innerHTML = '';
         return;
       }
-      const detailImage = selected.photo
-        ? `<img class="timeline-detail-image" src="${safeText(selected.photo)}" alt="Fotografía de ${safeText(selected.title)}" loading="lazy">`
-        : `<div class="timeline-detail-art" aria-hidden="true"><span>♡</span><small>UN MOMENTO NUESTRO</small></div>`;
+      const isPlaceVisit = Boolean(selected.sourceDestinationId);
+      // Reutiliza la foto que ya está asociada al destino sin duplicarla en el almacenamiento.
+      const linkedPlace = selected.sourceDestinationId ? destinations.find(place => place.id === selected.sourceDestinationId) : null;
+      const detailPhoto = selected.photo || linkedPlace?.photo || '';
+      const detailImage = detailPhoto
+        ? `<img class="timeline-detail-image" src="${safeText(detailPhoto)}" alt="Fotografía de ${safeText(selected.title)}" loading="lazy">`
+        : `<div class="timeline-detail-art" aria-hidden="true"><span>${isPlaceVisit ? '⌖' : '♡'}</span><small>${isPlaceVisit ? 'UN LUGAR QUE VISITAMOS' : 'UN MOMENTO NUESTRO'}</small></div>`;
       memoryTimelineDetail.innerHTML = `${detailImage}<div class="timeline-detail-copy"><small>${safeText(selected.category || 'Un recuerdo')} · ${formatMemoryDate(selected.date)}</small><h3>${safeText(selected.title)}</h3><p>${safeText(selected.description || 'Un momento que merece quedarse en la memoria.')}</p></div>`;
       memoryTimelineDetail.hidden = false;
       requestAnimationFrame(() => { memoryTimeline.scrollLeft = scrollPosition; });
@@ -3362,6 +3366,13 @@
       const item = memories.find(memory => memory.id === id);
       if (!item || !confirm(`¿Querés quitar “${item.title}” del álbum y de la línea de tiempo?`)) return;
       memories = memories.filter(memory => memory.id !== id);
+      if (item.sourceDestinationId && Array.isArray(destinations)) {
+        const linkedDestination = destinations.find(place => place.id === item.sourceDestinationId);
+        if (linkedDestination) {
+          linkedDestination.timelineEventHidden = true;
+          saveDestinations();
+        }
+      }
       if (saveMemories()) { renderMemories(); showToast('Recuerdo eliminado del álbum y de la línea de tiempo.'); }
     });
     renderMemories();
@@ -3851,6 +3862,58 @@
       }
     }
 
+    // Cada destino marcado como visitado genera un recuerdo vinculado en el álbum y la línea de tiempo.
+    // El ID de origen evita duplicados y permite retirar el evento si el destino vuelve a quedar pendiente.
+    function syncVisitedDestinationToTimeline(destination, { render = true } = {}) {
+      if (!destination?.id) return true;
+      const index = memories.findIndex(memory => memory.sourceDestinationId === destination.id);
+
+      if (destination.status !== 'visited') {
+        if (index < 0) return true;
+        const removed = memories.splice(index, 1)[0];
+        if (!saveMemories()) {
+          memories.splice(index, 0, removed);
+          return false;
+        }
+        if (selectedTimelineMemoryId === removed.id) selectedTimelineMemoryId = null;
+        if (render) renderMemories();
+        return true;
+      }
+
+      if (destination.timelineEventHidden) return true;
+      const existing = index >= 0 ? memories[index] : null;
+      const eventDate = destination.visitedAt || destination.date || '';
+      const locationLine = destination.location ? `Lugar: ${destination.location}` : '';
+      const noteLine = destination.note ? `Lo que queríamos recordar: ${destination.note}` : '';
+      const description = [
+        'Un lugar que guardamos en nuestro mapa y que ya forma parte de nuestros recuerdos.',
+        locationLine,
+        noteLine
+      ].filter(Boolean).join('\n\n');
+      const visitMemory = {
+        ...(existing || {}),
+        id: existing?.id || `destination-visit-${destination.id}`,
+        title: `Visitamos ${destination.name}`,
+        category: 'Lugar visitado',
+        date: eventDate,
+        description,
+        photo: existing?.photo || '',
+        createdAt: existing?.createdAt || destination.createdAt || Date.now(),
+        world: 'shared',
+        sourceDestinationId: destination.id
+      };
+
+      if (existing) memories[index] = visitMemory;
+      else memories.push(visitMemory);
+      if (!saveMemories()) {
+        if (existing) memories[index] = existing;
+        else memories = memories.filter(memory => memory.id !== visitMemory.id);
+        return false;
+      }
+      if (render) renderMemories();
+      return true;
+    }
+
     function setLocationMessage(message, type = '') {
       locationStatus.textContent = message;
       locationStatus.className = `location-status ${type}`.trim();
@@ -4320,6 +4383,9 @@
           lat: selectedCoordinates.lat,
           lng: selectedCoordinates.lng,
           photo,
+          createdAt: Date.now(),
+          visitedAt: document.getElementById('destinationStatus').value === 'visited'
+            ? (document.getElementById('destinationDate').value || localDateKey()) : '',
           world: 'shared'
         };
         destinations.push(item);
@@ -4334,7 +4400,13 @@
         pickOnMapButton.classList.remove('map-select-active');
         pickOnMapButton.textContent = '↗ Elegir en el mapa';
         destinationForm.reset();
-        setLocationMessage('Destino guardado. Ya aparece en nuestro mapa. ♡', 'success');
+        const timelineSaved = item.status !== 'visited' || syncVisitedDestinationToTimeline(item);
+        setLocationMessage(
+          item.status === 'visited'
+            ? (timelineSaved ? 'Destino guardado y agregado a la línea de tiempo. ♡' : 'Destino guardado en el mapa, pero no se pudo guardar su recuerdo en la línea de tiempo.')
+            : 'Destino guardado. Ya aparece en nuestro mapa. ♡',
+          timelineSaved ? 'success' : 'error'
+        );
         refreshDestinationUI();
         destinationForm.closest('details')?.removeAttribute('open');
         const newItem = item;
@@ -4361,11 +4433,32 @@
       if (action === 'show') {
         focusDestination(id);
       } else if (action === 'toggle') {
-        destinations[index].status = destinations[index].status === 'visited' ? 'pending' : 'visited';
-        if (saveDestinations()) {
-          refreshDestinationUI();
-          setLocationMessage('Estado del destino actualizado.', 'success');
+        const item = destinations[index];
+        const previousStatus = item.status;
+        const previousVisitedAt = item.visitedAt || '';
+        const previousHidden = Boolean(item.timelineEventHidden);
+        item.status = previousStatus === 'visited' ? 'pending' : 'visited';
+        if (item.status === 'visited') {
+          item.visitedAt = localDateKey();
+          item.timelineEventHidden = false;
+        } else {
+          item.visitedAt = '';
+          item.timelineEventHidden = false;
         }
+        if (!saveDestinations()) {
+          item.status = previousStatus;
+          item.visitedAt = previousVisitedAt;
+          item.timelineEventHidden = previousHidden;
+          return;
+        }
+        const timelineSaved = syncVisitedDestinationToTimeline(item);
+        refreshDestinationUI();
+        setLocationMessage(
+          timelineSaved
+            ? (item.status === 'visited' ? '¡Lugar visitado! También quedó en nuestra línea de tiempo. ♡' : 'El lugar volvió a “Por conocer” y se retiró de la línea de tiempo.')
+            : 'El estado del mapa se actualizó, pero no se pudo guardar el cambio en la línea de tiempo. Volvé a sincronizar el almacenamiento.',
+          timelineSaved ? 'success' : 'error'
+        );
       } else if (action === 'delete') {
         if (!confirm(`¿Querés eliminar “${destinations[index].name}” del mapa?`)) return;
         destinations.splice(index, 1);
@@ -4375,6 +4468,19 @@
         }
       }
     });
+
+    // Migración idempotente: destinos que ya estaban marcados como visitados también aparecen en la línea de tiempo.
+    let migratedVisitedDestinations = 0;
+    destinations.filter(item => item.status === 'visited').forEach(item => {
+      const hadEvent = memories.some(memory => memory.sourceDestinationId === item.id);
+      if (!hadEvent && !item.timelineEventHidden && syncVisitedDestinationToTimeline(item, { render:false })) {
+        migratedVisitedDestinations++;
+      }
+    });
+    if (migratedVisitedDestinations) {
+      renderMemories();
+      showToast(`${migratedVisitedDestinations} lugar(es) visitado(s) agregado(s) a la línea de tiempo. ♡`);
+    }
 
   
 
