@@ -4911,10 +4911,14 @@
   const passwordInput = document.getElementById('nhCloudPassword');
 
   function setStatus(message, kind = '') {
+    if (!statusBox) { console.warn('[Nuestra historia] No se encontró #nhCloudStatus:', message); return; }
     statusBox.textContent = message;
     statusBox.className = `nh-cloud-status${kind ? ` is-${kind}` : ''}`;
   }
-  function setBadge(text) { badge.textContent = text; }
+  function setBadge(text) {
+    if (!badge) { console.warn('[Nuestra historia] No se encontró #nhCloudBadge:', text); return; }
+    badge.textContent = text;
+  }
   function isSyncable(key) {
     return typeof key === 'string' && key.startsWith('nuestraHistoria.') && !excludedKeys.has(key);
   }
@@ -4930,11 +4934,13 @@
     try { return JSON.parse(nativeGet(CONFIG_KEY) || 'null'); } catch (_) { return null; }
   }
   function showDialog() {
+    if (!backdrop) return;
     backdrop.hidden = false;
     document.body.style.overflow = 'hidden';
-    closeButton.focus();
+    closeButton?.focus();
   }
   function hideDialog() {
+    if (!backdrop) return;
     backdrop.hidden = true;
     document.body.style.overflow = '';
   }
@@ -4965,10 +4971,10 @@
   function updateConnectionUI() {
     const connected = Boolean(session?.user);
     setBadge(connected ? 'Nube conectada' : 'Conectar nube');
-    syncButton.disabled = !connected;
-    signOutButton.hidden = !connected;
-    emailInput.value = session?.user?.email || emailInput.value;
-    passwordInput.value = '';
+    if (syncButton) syncButton.disabled = !connected;
+    if (signOutButton) signOutButton.hidden = !connected;
+    if (emailInput) emailInput.value = session?.user?.email || emailInput.value;
+    if (passwordInput) passwordInput.value = '';
   }
   async function upsertRows(rows) {
     if (!rows.length) return;
@@ -5168,11 +5174,11 @@
     }
   };
 
-  openButton.addEventListener('click', showDialog);
-  closeButton.addEventListener('click', hideDialog);
-  backdrop.addEventListener('click', event => { if (event.target === backdrop) hideDialog(); });
+  if (openButton) openButton.addEventListener('click', showDialog);
+  if (closeButton) closeButton.addEventListener('click', hideDialog);
+  if (backdrop) backdrop.addEventListener('click', event => { if (event.target === backdrop) hideDialog(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !backdrop.hidden) hideDialog(); });
-  form.addEventListener('submit', async event => {
+  if (form) form.addEventListener('submit', async event => {
     event.preventDefault();
     const config = {url:urlInput.value.trim().replace(/\/$/, ''), key:keyInput.value.trim()};
     const email = emailInput.value.trim();
@@ -5182,7 +5188,7 @@
       if (!['https:','http:'].includes(parsed.protocol)) throw new Error('La URL debe comenzar con https://.');
       if (!config.key) throw new Error('Pegá la clave pública del proyecto.');
       nativeSet(CONFIG_KEY, JSON.stringify(config));
-      connectButton.disabled = true; connectButton.textContent = 'Conectando…';
+      if (connectButton) { connectButton.disabled = true; connectButton.textContent = 'Conectando…'; }
       createClientFromConfig(config);
       const {data, error} = await client.auth.signInWithPassword({email, password});
       if (error) throw error;
@@ -5194,17 +5200,17 @@
       setStatus(explainError(error), 'error');
       setBadge('Conexión pendiente');
     } finally {
-      connectButton.disabled = false; connectButton.textContent = 'Guardar y conectar';
-      passwordInput.value = '';
+      if (connectButton) { connectButton.disabled = false; connectButton.textContent = 'Guardar y conectar'; }
+      if (passwordInput) passwordInput.value = '';
     }
   });
-  syncButton.addEventListener('click', async () => {
+  if (syncButton) syncButton.addEventListener('click', async () => {
     syncButton.disabled = true;
     try { await syncAll({reloadIfChanged:true}); }
     catch (error) { setStatus(explainError(error), 'error'); setBadge('Error al sincronizar'); }
-    finally { syncButton.disabled = !session; }
+    finally { if (syncButton) syncButton.disabled = !session; }
   });
-  signOutButton.addEventListener('click', async () => {
+  if (signOutButton) signOutButton.addEventListener('click', async () => {
     if (!client) return;
     const {error} = await client.auth.signOut();
     if (error) setStatus(explainError(error), 'error');
