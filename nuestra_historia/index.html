@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#fff7fa" />
-  <title>Nuestra historia — Oliver & Iveth · V27</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <title>Nuestra historia — Oliver & Iveth · V32</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <style>
     :root {
       --paper: #100d12;
@@ -2483,6 +2484,41 @@
     }
   </style>
 
+
+<style id="v28-map-usability-styles">
+  #destinos .destination-layout,
+  #destinos .map-frame { min-width: 0; width: 100%; }
+  #destinos .map-frame { display: flex; flex-direction: column; }
+  #destinos #worldMap {
+    width: 100%; height: clamp(340px, 58vh, 560px); min-height: 340px;
+    background: #e9ece8; touch-action: pan-x pan-y;
+  }
+  #destinos .map-note {
+    position: relative; inset: auto; z-index: 1; max-width: none;
+    margin: 0; border-radius: 0; box-shadow: none;
+  }
+  #destinos .map-heading-overlay { pointer-events: none; max-width: calc(100% - 82px); }
+  #destinos .leaflet-control-zoom a { width: 36px; height: 36px; line-height: 36px; }
+  #destinos .leaflet-control-attribution { font-size: 9px; }
+  @media (max-width: 650px) {
+    #destinos #worldMap { height: 56vh; height: 56svh; min-height: 340px; max-height: 470px; }
+    #destinos .map-heading-overlay { left: 54px; top: 10px; max-width: calc(100% - 66px); }
+    #destinos .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; }
+    #destinos .destination-layout { gap: 14px; }
+    #destinos .destination-add-details { min-width: 0; }
+  }
+  @media (max-width: 380px) {
+    #destinos #worldMap { min-height: 320px; }
+    #destinos .map-heading-overlay strong { font-size: 13px; }
+    #destinos .map-heading-overlay small { font-size: 8px; }
+  }
+  .nh-map-error { min-height: 300px; height: 100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:28px; text-align:center; color:#514b4f; background:#f1eeeb; font:14px/1.55 system-ui,sans-serif; }
+  .nh-map-error strong { font-size:16px; }
+  .nh-map-error span { max-width:420px; color:#756b71; }
+  .nh-map-error button { min-height:42px; padding:9px 16px; border:0; border-radius:999px; color:#fff; background:#b85c82; font-weight:700; cursor:pointer; }
+  #destinos .leaflet-container { width:100%; height:100%; min-height:320px; outline:0; }
+</style>
+
 </head>
 <body>
   <header class="topbar">
@@ -3029,7 +3065,7 @@
     </section>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
     const toast = document.getElementById('toast');
 
@@ -3890,6 +3926,7 @@
     }
 
     function redrawDestinationMarkers() {
+      if (!worldMap) return;
       destinationMarkers.forEach(marker => worldMap.removeLayer(marker));
       destinationMarkers = [];
       if (destinationLine) {
@@ -3914,25 +3951,52 @@
       }
     }
 
+    let destinationMapFirstLayoutDone = false;
+    let destinationMapLayoutFrame = 0;
+
+    function scheduleDestinationMapLayout({ fit = false } = {}) {
+      if (!worldMap) return;
+      if (destinationMapLayoutFrame) cancelAnimationFrame(destinationMapLayoutFrame);
+      // Dos frames permiten que el cambio de rincón / scroll termine antes de medir Leaflet.
+      destinationMapLayoutFrame = requestAnimationFrame(() => requestAnimationFrame(() => {
+        destinationMapLayoutFrame = 0;
+        const mapElement = worldMap.getContainer();
+        if (!mapElement || !mapElement.isConnected) return;
+        const rect = mapElement.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return; // La sección aún está oculta.
+        worldMap.invalidateSize({ pan: false, animate: false });
+        const visibleDestinations = currentWorldDestinations();
+        const shouldFit = fit || (!destinationMapFirstLayoutDone && visibleDestinations.length > 0);
+        if (shouldFit && visibleDestinations.length) {
+          const bounds = L.latLngBounds(visibleDestinations.map(item => [item.lat, item.lng]));
+          worldMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 8, animate: false });
+        } else if (fit && !visibleDestinations.length) {
+          worldMap.setView([18, 0], 2, { animate: false });
+        }
+        destinationMapFirstLayoutDone = true;
+      }));
+    }
+
     function refreshDestinationUI() {
       redrawDestinationMarkers();
       renderDestinationList();
-      const visibleDestinations = currentWorldDestinations();
-      if (worldMap && visibleDestinations.length) {
-        const bounds = L.latLngBounds(visibleDestinations.map(item => [item.lat, item.lng]));
-        worldMap.fitBounds(bounds, { padding:[42,42], maxZoom:8, animate:true, duration:.65 });
-      }
+      scheduleDestinationMapLayout({ fit: true });
     }
 
     function focusDestination(id) {
+      if (!worldMap) return;
       const visibleDestinations = currentWorldDestinations();
       const index = visibleDestinations.findIndex(item => item.id === id);
       if (index < 0) return;
       const item = visibleDestinations[index];
-      worldMap.flyTo([item.lat, item.lng], Math.max(worldMap.getZoom(), 6), { duration: .8 });
-      setTimeout(() => {
-        if (destinationMarkers[index]) destinationMarkers[index].openPopup();
-      }, 850);
+      scheduleDestinationMapLayout();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!worldMap) return;
+        worldMap.flyTo([item.lat, item.lng], Math.max(worldMap.getZoom(), 6), { duration: .65 });
+        setTimeout(() => {
+          if (destinationMarkers[index]) destinationMarkers[index].openPopup();
+        }, 700);
+      }));
     }
 
     async function compressPhoto(file) {
@@ -3959,32 +4023,242 @@
       return canvas.toDataURL('image/jpeg', .72);
     }
 
-    if (window.L) {
-      worldMap = L.map('worldMap', { worldCopyJump: true }).setView([18, 0], 2);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        subdomains:'abcd', maxZoom:20,
-        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
-      }).addTo(worldMap);
-      refreshDestinationUI();
-
-      worldMap.on('click', event => {
-        if (!selectingOnMap) return;
-        selectedCoordinates = { lat: event.latlng.lat, lng: event.latlng.lng };
-        if (previewMarker) worldMap.removeLayer(previewMarker);
-        previewMarker = L.marker(event.latlng, { icon: makePinIcon('pending') }).addTo(worldMap)
-          .bindPopup('Punto seleccionado. Completá el nombre y guardá el destino.').openPopup();
-        locationInput.value = locationInput.value.trim() || `Punto marcado (${selectedCoordinates.lat.toFixed(4)}, ${selectedCoordinates.lng.toFixed(4)})`;
-        setLocationMessage(`Punto seleccionado: ${selectedCoordinates.lat.toFixed(4)}, ${selectedCoordinates.lng.toFixed(4)}.`, 'success');
-        selectingOnMap = false;
-        pickOnMapButton.classList.remove('map-select-active');
-        pickOnMapButton.textContent = '↗ Elegir en el mapa';
-      });
-    } else {
-      document.getElementById('worldMap').innerHTML = '<div style="padding:28px;color:#667064;font:14px/1.6 system-ui">No se pudo cargar el mapa. Revisá tu conexión a internet y recargá la página.</div>';
+    function showMapUnavailable(message) {
+      const mapElement = document.getElementById('worldMap');
+      if (mapElement) {
+        mapElement.innerHTML = `<div class="nh-map-error"><strong>No pudimos cargar el mapa interactivo.</strong><span>${safeText(message || 'Revisá tu conexión y volvé a intentarlo.')}</span><button type="button" id="nhRetryMap">Reintentar mapa</button></div>`;
+        mapElement.querySelector('#nhRetryMap')?.addEventListener('click', () => {
+          mapElement.innerHTML = '';
+          loadLeafletAndInitializeMap(true);
+        });
+      }
+      renderDestinationList();
     }
+
+    function ensureLeafletCssFallback() {
+      const hasLeafletCss = Array.from(document.styleSheets).some(sheet =>
+        (sheet.href || '').includes('leaflet.css')
+      );
+      if (hasLeafletCss || document.querySelector('[data-nh-leaflet-css-fallback]')) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      link.dataset.nhLeafletCssFallback = 'true';
+      document.head.appendChild(link);
+    }
+
+    function addDestinationTileLayer() {
+      // Servidor principal alternativo: tile.openstreetmap.de acepta solicitudes sin
+      // Referer (necesario cuando el HTML se abre directamente como archivo local).
+      // Si falla, se cambia al estilo HOT de OpenStreetMap France.
+      const providers = [
+        {
+          name: 'OpenStreetMap Deutschland',
+          url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · servidor <a href="https://tile.openstreetmap.de/" target="_blank" rel="noopener noreferrer">OpenStreetMap Deutschland</a>'
+        },
+        {
+          name: 'OpenStreetMap France · HOT',
+          url: 'https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · estilo <a href="https://www.hotosm.org/" target="_blank" rel="noopener noreferrer">Humanitarian OpenStreetMap Team</a>'
+        }
+      ];
+
+      let activeLayer = null;
+      let activeProviderIndex = -1;
+      let switching = false;
+
+      const removeWarning = () => {
+        const container = worldMap && worldMap.getContainer();
+        container?.querySelector('.nh-map-tile-warning')?.remove();
+      };
+
+      const showFailure = () => {
+        const container = worldMap && worldMap.getContainer();
+        if (!container || container.querySelector('.nh-map-tile-warning')) return;
+        const warning = document.createElement('div');
+        warning.className = 'nh-map-tile-warning';
+        warning.style.cssText = 'position:absolute;z-index:800;left:12px;right:12px;bottom:34px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.96);color:#493540;font:12px/1.45 system-ui;box-shadow:0 2px 12px rgba(0,0,0,.14);text-align:center;';
+        const message = document.createElement('div');
+        message.textContent = 'No fue posible cargar los mapas de los dos servidores. Revisá tu conexión o probá más tarde.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Reintentar';
+        retry.style.cssText = 'margin-top:8px;padding:6px 13px;border:1px solid #d9b8c8;border-radius:20px;background:#fff;color:#493540;cursor:pointer;font:inherit;';
+        retry.addEventListener('click', () => {
+          removeWarning();
+          if (activeLayer && worldMap?.hasLayer(activeLayer)) worldMap.removeLayer(activeLayer);
+          activeLayer = null;
+          activeProviderIndex = -1;
+          activateProvider(0);
+        });
+        warning.append(message, retry);
+        container.appendChild(warning);
+      };
+
+      const activateProvider = (index) => {
+        if (!worldMap || index >= providers.length || switching) {
+          if (index >= providers.length) showFailure();
+          return;
+        }
+        switching = true;
+        const provider = providers[index];
+        activeProviderIndex = index;
+        let tileErrors = 0;
+        let tileLoads = 0;
+        const layer = L.tileLayer(provider.url, {
+          minZoom: 0,
+          maxZoom: 19,
+          maxNativeZoom: 19,
+          attribution: provider.attribution,
+          updateWhenIdle: true,
+          keepBuffer: 1,
+          referrerPolicy: 'strict-origin-when-cross-origin'
+        });
+
+        layer.on('tileload', () => {
+          tileLoads += 1;
+          if (tileLoads > 0) {
+            tileErrors = 0;
+            removeWarning();
+          }
+        });
+        layer.on('tileerror', () => {
+          tileErrors += 1;
+          // Cambiar de proveedor tras varios errores consecutivos del servidor activo.
+          if (tileErrors >= 4 && activeProviderIndex === index && !switching) {
+            switching = true;
+            if (worldMap && worldMap.hasLayer(layer)) worldMap.removeLayer(layer);
+            activeLayer = null;
+            switching = false;
+            activateProvider(index + 1);
+          }
+        });
+
+        activeLayer = layer;
+        layer.addTo(worldMap);
+        switching = false;
+      };
+
+      activateProvider(0);
+    }
+
+    function initializeDestinationMap() {
+      if (worldMap || !window.L) return Boolean(worldMap);
+      const mapElement = document.getElementById('worldMap');
+      if (!mapElement || !mapElement.isConnected) return false;
+      const rect = mapElement.getBoundingClientRect();
+      // No crear Leaflet con dimensiones cero: #destinos está oculto en los otros dos rincones.
+      if (rect.width < 40 || rect.height < 40) return false;
+
+      try {
+        mapElement.innerHTML = '';
+        worldMap = L.map(mapElement, {
+          worldCopyJump: true,
+          zoomControl: true,
+          scrollWheelZoom: false,
+          touchZoom: true,
+          doubleClickZoom: true,
+          boxZoom: false,
+          minZoom: 2,
+          maxZoom: 19,
+          preferCanvas: true
+        }).setView([18, 0], 2);
+        addDestinationTileLayer();
+        refreshDestinationUI();
+
+        worldMap.on('click', event => {
+          if (!selectingOnMap) return;
+          selectedCoordinates = { lat: event.latlng.lat, lng: event.latlng.lng };
+          if (previewMarker) worldMap.removeLayer(previewMarker);
+          previewMarker = L.marker(event.latlng, { icon: makePinIcon('pending') }).addTo(worldMap)
+            .bindPopup('Punto seleccionado. Completá el nombre y guardá el destino.').openPopup();
+          locationInput.value = locationInput.value.trim() || `Punto marcado (${selectedCoordinates.lat.toFixed(4)}, ${selectedCoordinates.lng.toFixed(4)})`;
+          setLocationMessage(`Punto seleccionado: ${selectedCoordinates.lat.toFixed(4)}, ${selectedCoordinates.lng.toFixed(4)}.`, 'success');
+          selectingOnMap = false;
+          pickOnMapButton.classList.remove('map-select-active');
+          pickOnMapButton.textContent = '↗ Elegir en el mapa';
+        });
+
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (worldMap) {
+            worldMap.invalidateSize({ pan:false, animate:false });
+            if (destinations.length) scheduleDestinationMapLayout({ fit:true });
+          }
+        }));
+        return true;
+      } catch (error) {
+        console.error('[Nuestra historia] Error al inicializar el mapa:', error);
+        worldMap = null;
+        showMapUnavailable('Ocurrió un error al preparar el mapa. Podés reintentar sin perder tus destinos.');
+        return false;
+      }
+    }
+
+    let leafletFallbackLoading = false;
+    function loadLeafletAndInitializeMap(forceFallback = false) {
+      ensureLeafletCssFallback();
+      if (window.L && !forceFallback) {
+        initializeDestinationMap();
+        return;
+      }
+      if (leafletFallbackLoading) return;
+      leafletFallbackLoading = true;
+      const script = document.createElement('script');
+      script.src = forceFallback
+        ? 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+        : 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.onload = () => {
+        leafletFallbackLoading = false;
+        ensureLeafletCssFallback();
+        if (!initializeDestinationMap()) {
+          const rect = document.getElementById('worldMap')?.getBoundingClientRect();
+          if (rect && rect.width > 40 && rect.height > 40) showMapUnavailable('Leaflet se descargó, pero no pudimos iniciar el mapa.');
+        }
+      };
+      script.onerror = () => {
+        leafletFallbackLoading = false;
+        showMapUnavailable('No se pudo conectar con los proveedores del mapa. Revisá que tu navegador permita cargar recursos externos.');
+      };
+      document.head.appendChild(script);
+    }
+
+    function ensureDestinationMapReady() {
+      const mapElement = document.getElementById('worldMap');
+      const mapSection = document.getElementById('destinos');
+      // El mapa es exclusivo del rincón compartido; no se inicializa ni se carga en los otros dos.
+      if (!mapElement || !mapSection || activePalette !== 'shared' || mapSection.hidden) return;
+      const rect = mapElement.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) return;
+      if (worldMap) {
+        scheduleDestinationMapLayout();
+        return;
+      }
+      loadLeafletAndInitializeMap();
+    }
+
+    // Observa cuándo el rincón compartido deja de estar oculto y solo entonces crea Leaflet.
+    const destinationMapElement = document.getElementById('worldMap');
+    const destinationSectionElement = document.getElementById('destinos');
+    if (window.ResizeObserver && destinationMapElement && destinationSectionElement) {
+      const destinationMapInitObserver = new ResizeObserver(() => ensureDestinationMapReady());
+      destinationMapInitObserver.observe(destinationMapElement);
+      destinationMapInitObserver.observe(destinationSectionElement);
+    }
+    window.addEventListener('resize', () => ensureDestinationMapReady(), { passive:true });
+    window.addEventListener('orientationchange', () => setTimeout(ensureDestinationMapReady, 200), { passive:true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) ensureDestinationMapReady();
+    });
+    if (window.L && activePalette === 'shared') ensureDestinationMapReady();
+    else renderDestinationList();
 
     searchLocationButton.addEventListener('click', async () => {
       const query = locationInput.value.trim();
+      if (!worldMap || !window.L) {
+        setLocationMessage('El mapa no está disponible todavía. Recargá la página cuando tengás conexión.', 'error');
+        return;
+      }
       if (!query) {
         setLocationMessage('Escribí primero una ciudad, un sitio o una dirección.', 'error');
         locationInput.focus();
@@ -4060,7 +4334,7 @@
         pickOnMapButton.classList.remove('map-select-active');
         pickOnMapButton.textContent = '↗ Elegir en el mapa';
         destinationForm.reset();
-        setLocationMessage('Destino guardado en este navegador. ♡', 'success');
+        setLocationMessage('Destino guardado. Ya aparece en nuestro mapa. ♡', 'success');
         refreshDestinationUI();
         destinationForm.closest('details')?.removeAttribute('open');
         const newItem = item;
@@ -5389,6 +5663,33 @@
     syncNow:() => syncAll({reloadIfChanged:true})
   };
   restoreConnection();
+})();
+</script>
+
+
+<script id="v29-map-lifecycle-fix">
+(() => {
+  const refreshWhenVisible = (fit = false) => {
+    if (typeof ensureDestinationMapReady === 'function') ensureDestinationMapReady();
+    if (typeof scheduleDestinationMapLayout === 'function' && typeof worldMap !== 'undefined' && worldMap) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (worldMap) scheduleDestinationMapLayout({ fit });
+      }));
+    }
+  };
+  const previousApplyPalette = applyPalette;
+  applyPalette = function(palette, persist = true) {
+    previousApplyPalette(palette, persist);
+    if (activePalette === 'shared') refreshWhenVisible(true);
+  };
+  document.querySelectorAll('[data-palette-choice="shared"]').forEach(button => {
+    button.addEventListener('click', () => setTimeout(() => refreshWhenVisible(true), 80));
+  });
+  document.querySelector('.nav-menu-panel a[href="#destinos"]')?.addEventListener('click', () => {
+    setTimeout(() => refreshWhenVisible(true), 100);
+  });
+  window.addEventListener('pageshow', () => refreshWhenVisible(false));
+  if (activePalette === 'shared') setTimeout(() => refreshWhenVisible(true), 120);
 })();
 </script>
 
