@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#fff7fa" />
-  <title>Nuestra historia — Oliver & Iveth · V32</title>
+  <title>Nuestra historia — Oliver & Iveth · V36</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <style>
     :root {
@@ -725,6 +725,8 @@
     .destination-card-copy h4 { font-size:20px; margin:0 0 5px; }
     .destination-card-copy p { font-size:10px; line-height:1.45; margin:0 0 6px; }
     .destination-card-copy .destination-note { color:#9b7e8c; font:italic 11px/1.45 var(--serif); }
+    .destination-visit-date { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:7px 0 2px; color:var(--muted); font-size:9px; line-height:1.3; }
+    .destination-visit-date input { width:145px; max-width:100%; min-height:31px; padding:5px 7px; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); font:inherit; color-scheme:light; }
     .destination-card-actions { margin-top:auto; gap:7px; padding-top:5px; }
     .destination-card-actions .text-action { text-decoration:none; border:1px solid var(--line); border-radius:99px; padding:6px 8px; background:#fff; font-size:9px; transition:background .18s,border-color .18s; }
     .destination-card-actions .text-action:hover { background:var(--rose-light); border-color:var(--rose); }
@@ -743,6 +745,7 @@
     .map-popup .map-popup-status { display:inline-flex; margin-top:7px; padding:5px 8px; border-radius:99px; background:#fce8f0; color:#a34c71; font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
     .map-popup .map-popup-status.pending { background:#f2edf0; color:#6f626a; }
     body[data-palette="black-rose"] .destination-card { background:linear-gradient(145deg,#2a202b,#211923); border-color:#503747; }
+    body[data-palette="black-rose"] .destination-visit-date input { background:#302331; border-color:#684254; color:#f7eaf0; color-scheme:dark; }
     body[data-palette="black-rose"] .destination-card-actions .text-action { background:#302331; border-color:#684254; color:#f3b4cc; }
     body[data-palette="black-rose"] .destination-card-actions .text-action.delete { background:transparent; border-color:transparent; color:#d889a8; }
     body[data-palette="black-rose"] .destination-status.visited { background:#4b2b3b; color:#ffc5da; }
@@ -2968,8 +2971,9 @@
               </div>
               <div class="field-row">
                 <div class="field">
-                  <label for="destinationDate">Fecha (opcional)</label>
+                  <label for="destinationDate">Fecha real de visita</label>
                   <input id="destinationDate" name="date" type="date" />
+                  <small id="destinationDateHint">Si lo marcás como visitado, esta fecha es obligatoria. Podés elegir una fecha anterior a hoy.</small>
                 </div>
                 <div class="field">
                   <label for="destinationStatus">Estado</label>
@@ -3883,6 +3887,8 @@
       if (destination.timelineEventHidden) return true;
       const existing = index >= 0 ? memories[index] : null;
       const eventDate = destination.visitedAt || destination.date || '';
+      // No crear un acontecimiento sin fecha real de visita.
+      if (!eventDate) return true;
       const locationLine = destination.location ? `Lugar: ${destination.location}` : '';
       const noteLine = destination.note ? `Lo que queríamos recordar: ${destination.note}` : '';
       const description = [
@@ -3933,8 +3939,9 @@
     function popupMarkup(item) {
       const photo = item.photo ? `<img src="${item.photo}" alt="Fotografía de ${safeText(item.name)}">` : '';
       const note = item.note ? `<p>${safeText(item.note)}</p>` : '';
-      const date = item.date ? ` · ${safeText(item.date)}` : '';
       const visited = item.status === 'visited';
+      const popupDate = visited ? (item.visitedAt || item.date || '') : (item.date || '');
+      const date = popupDate ? ` · ${safeText(popupDate)}` : '';
       const status = visited ? 'Ya lo visitamos' : 'Por conocer';
       return `<div class="map-popup">${photo}<strong>${safeText(item.name)}</strong><span>${safeText(item.location)}${date}</span><div class="map-popup-status ${visited ? 'visited' : 'pending'}">${status}</div>${note}</div>`;
     }
@@ -3966,8 +3973,12 @@
       destinationList.innerHTML = visibleDestinations.map(item => {
         const photo = item.photo || '';
         const fallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8dce7"/><stop offset="1" stop-color="#9eaf9e"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="50%" y="55%" text-anchor="middle" font-size="66" fill="#fff" opacity=".9">♡</text></svg>');
-        const date = item.date ? new Date(`${item.date}T12:00:00`).toLocaleDateString('es-CR', {day:'numeric',month:'short',year:'numeric'}) : '';
         const visited = item.status === 'visited';
+        const shownDate = visited ? (item.visitedAt || item.date || '') : (item.date || '');
+        const date = shownDate ? new Date(`${shownDate}T12:00:00`).toLocaleDateString('es-CR', {day:'numeric',month:'short',year:'numeric'}) : '';
+        const visitDateValue = visited
+          ? (item.visitedAt || item.date || '')
+          : (item.visitDateDraft || '');
         const statusLabel = visited ? 'Visitado' : 'Por conocer';
         const note = item.note ? `<p class="destination-note">“${safeText(item.note)}”</p>` : '';
         return `<article class="destination-card ${visited ? 'is-visited' : 'is-pending'}">
@@ -3978,6 +3989,10 @@
             <h4>${safeText(item.name)}</h4>
             <p>${safeText(item.location)}</p>
             ${note}
+            <label class="destination-visit-date">
+              <span>Fecha real de visita</span>
+              <input type="date" data-visit-date data-id="${safeText(item.id)}" value="${safeText(visitDateValue)}" ${visited ? 'required' : ''} aria-label="Fecha real de visita a ${safeText(item.name)}">
+            </label>
             <div class="destination-card-actions">
               <button class="text-action" type="button" data-action="show" data-id="${safeText(item.id)}">⌖ Ver mapa</button>
               <button class="text-action" type="button" data-action="toggle" data-id="${safeText(item.id)}">${visited ? '↺ Pendiente' : '✓ Visitado'}</button>
@@ -4361,8 +4376,35 @@
       if (selectingOnMap) worldMap.getContainer().scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
+    const destinationDateInput = document.getElementById('destinationDate');
+    const destinationStatusSelect = document.getElementById('destinationStatus');
+    const destinationDateHint = document.getElementById('destinationDateHint');
+
+    destinationStatusSelect.addEventListener('change', () => {
+      const markingAsVisited = destinationStatusSelect.value === 'visited';
+      destinationDateInput.required = markingAsVisited;
+      destinationDateInput.setCustomValidity('');
+      destinationDateHint.textContent = markingAsVisited
+        ? 'Obligatorio: elegí el día en que realmente visitaron este lugar para agregarlo a la línea de tiempo.'
+        : 'Podés dejarla vacía si todavía no lo visitaron.';
+      if (markingAsVisited && !destinationDateInput.value) {
+        setLocationMessage('Antes de guardar un lugar como visitado, seleccioná la fecha real de la visita.', 'error');
+      }
+    });
+    destinationDateInput.addEventListener('input', () => destinationDateInput.setCustomValidity(''));
+
     destinationForm.addEventListener('submit', async event => {
       event.preventDefault();
+      const creatingAsVisited = destinationStatusSelect.value === 'visited';
+      if (creatingAsVisited && !destinationDateInput.value) {
+        destinationDateInput.required = true;
+        destinationDateInput.setCustomValidity('Seleccioná la fecha real de visita para agregar este lugar a la línea de tiempo.');
+        destinationDateInput.reportValidity();
+        setLocationMessage('Falta seleccionar la fecha real de visita. El lugar no se guardó como visitado.', 'error');
+        destinationDateInput.focus();
+        return;
+      }
+      destinationDateInput.setCustomValidity('');
       if (!selectedCoordinates) {
         setLocationMessage('Primero buscá la ubicación o elegí un punto directamente en el mapa.', 'error');
         return;
@@ -4378,14 +4420,14 @@
           name: nameInput.value.trim(),
           location: locationInput.value.trim(),
           note: document.getElementById('destinationNote').value.trim(),
-          date: document.getElementById('destinationDate').value,
-          status: document.getElementById('destinationStatus').value,
+          date: destinationDateInput.value,
+          status: destinationStatusSelect.value,
           lat: selectedCoordinates.lat,
           lng: selectedCoordinates.lng,
           photo,
           createdAt: Date.now(),
-          visitedAt: document.getElementById('destinationStatus').value === 'visited'
-            ? (document.getElementById('destinationDate').value || localDateKey()) : '',
+          visitedAt: destinationStatusSelect.value === 'visited' ? destinationDateInput.value : '',
+          visitDateDraft: destinationDateInput.value,
           world: 'shared'
         };
         destinations.push(item);
@@ -4400,6 +4442,9 @@
         pickOnMapButton.classList.remove('map-select-active');
         pickOnMapButton.textContent = '↗ Elegir en el mapa';
         destinationForm.reset();
+        destinationDateInput.required = false;
+        destinationDateInput.setCustomValidity('');
+        destinationDateHint.textContent = 'Si lo marcás como visitado, esta fecha es obligatoria. Podés elegir una fecha anterior a hoy.';
         const timelineSaved = item.status !== 'visited' || syncVisitedDestinationToTimeline(item);
         setLocationMessage(
           item.status === 'visited'
@@ -4423,6 +4468,42 @@
       }
     });
 
+    destinationList.addEventListener('change', event => {
+      const input = event.target.closest('input[data-visit-date]');
+      if (!input) return;
+      const item = destinations.find(place => place.id === input.dataset.id);
+      if (!item) return;
+      input.setCustomValidity('');
+      const previousVisitedAt = item.visitedAt || '';
+      const previousVisitDateDraft = item.visitDateDraft || '';
+      if (item.status === 'visited') {
+        if (!input.value) {
+          input.value = previousVisitedAt || '';
+          return;
+        }
+        item.visitedAt = input.value;
+        item.visitDateDraft = input.value;
+      } else {
+        item.visitDateDraft = input.value;
+      }
+      if (!saveDestinations()) {
+        item.visitedAt = previousVisitedAt;
+        item.visitDateDraft = previousVisitDateDraft;
+        input.value = item.status === 'visited' ? previousVisitedAt : previousVisitDateDraft;
+        return;
+      }
+      if (item.status === 'visited') {
+        const timelineSaved = syncVisitedDestinationToTimeline(item);
+        refreshDestinationUI();
+        setLocationMessage(
+          timelineSaved ? 'Fecha de visita actualizada también en la línea de tiempo. ♡' : 'La fecha se actualizó en el mapa, pero no se pudo actualizar la línea de tiempo.',
+          timelineSaved ? 'success' : 'error'
+        );
+      } else {
+        setLocationMessage(input.value ? 'Fecha de visita guardada. Se usará al marcar este lugar como visitado. ♡' : 'Fecha de visita pendiente; al marcarlo como visitado se usará la fecha de hoy.', 'success');
+      }
+    });
+
     destinationList.addEventListener('click', event => {
       const button = event.target.closest('button[data-action]');
       if (!button) return;
@@ -4436,18 +4517,38 @@
         const item = destinations[index];
         const previousStatus = item.status;
         const previousVisitedAt = item.visitedAt || '';
+        const previousVisitDateDraft = item.visitDateDraft || '';
         const previousHidden = Boolean(item.timelineEventHidden);
+        const dateInput = Array.from(destinationList.querySelectorAll('input[data-visit-date]'))
+          .find(input => input.dataset.id === id);
+        if (previousStatus !== 'visited') {
+          const chosenVisitDate = dateInput?.value || item.visitDateDraft || '';
+          if (!chosenVisitDate) {
+            if (dateInput) {
+              dateInput.required = true;
+              dateInput.setCustomValidity('Seleccioná la fecha real de visita antes de marcar este lugar como visitado.');
+              dateInput.reportValidity();
+              dateInput.focus();
+            }
+            setLocationMessage('Seleccioná la fecha real de visita antes de marcar este lugar como visitado. No se agregó todavía a la línea de tiempo.', 'error');
+            return;
+          }
+          if (dateInput) dateInput.setCustomValidity('');
+        }
         item.status = previousStatus === 'visited' ? 'pending' : 'visited';
         if (item.status === 'visited') {
-          item.visitedAt = localDateKey();
+          item.visitedAt = dateInput?.value || item.visitDateDraft;
+          item.visitDateDraft = item.visitedAt;
           item.timelineEventHidden = false;
         } else {
+          item.visitDateDraft = previousVisitedAt || item.visitDateDraft || previousVisitDateDraft;
           item.visitedAt = '';
           item.timelineEventHidden = false;
         }
         if (!saveDestinations()) {
           item.status = previousStatus;
           item.visitedAt = previousVisitedAt;
+          item.visitDateDraft = previousVisitDateDraft;
           item.timelineEventHidden = previousHidden;
           return;
         }
@@ -4460,18 +4561,53 @@
           timelineSaved ? 'success' : 'error'
         );
       } else if (action === 'delete') {
-        if (!confirm(`¿Querés eliminar “${destinations[index].name}” del mapa?`)) return;
+        const destinationToDelete = destinations[index];
+        if (!confirm(`¿Querés eliminar “${destinationToDelete.name}” del mapa y de la línea de tiempo?`)) return;
+
+        // El recuerdo automático está vinculado por sourceDestinationId.
+        // Al eliminar el destino, retiramos también todos sus eventos vinculados.
+        const previousDestinations = destinations.slice();
+        const previousMemories = memories.slice();
+        const previousSelectedTimelineMemoryId = selectedTimelineMemoryId;
+        const linkedMemoryIds = new Set(
+          memories
+            .filter(memory => memory.sourceDestinationId === id)
+            .map(memory => memory.id)
+        );
+
         destinations.splice(index, 1);
-        if (saveDestinations()) {
+        memories = memories.filter(memory => memory.sourceDestinationId !== id);
+
+        const destinationsSaved = saveDestinations();
+        const memoriesSaved = saveMemories();
+        if (!destinationsSaved || !memoriesSaved) {
+          // Roll back both collections if either side cannot be persisted.
+          destinations = previousDestinations;
+          memories = previousMemories;
+          selectedTimelineMemoryId = previousSelectedTimelineMemoryId;
+          saveDestinations();
+          saveMemories();
           refreshDestinationUI();
-          setLocationMessage('Destino eliminado.', 'success');
+          renderMemories();
+          setLocationMessage('No se pudo completar la eliminación. El destino y su recuerdo se conservaron; intentá nuevamente.', 'error');
+          return;
         }
+
+        if (linkedMemoryIds.has(selectedTimelineMemoryId)) selectedTimelineMemoryId = null;
+        refreshDestinationUI();
+        renderMemories();
+        setLocationMessage(
+          linkedMemoryIds.size
+            ? 'Destino eliminado del mapa y su recuerdo vinculado de la línea de tiempo. ♡'
+            : 'Destino eliminado del mapa. ♡',
+          'success'
+        );
       }
     });
 
     // Migración idempotente: destinos que ya estaban marcados como visitados también aparecen en la línea de tiempo.
     let migratedVisitedDestinations = 0;
-    destinations.filter(item => item.status === 'visited').forEach(item => {
+    destinations.filter(item => item.status === 'visited' && (item.visitedAt || item.date)).forEach(item => {
       const hadEvent = memories.some(memory => memory.sourceDestinationId === item.id);
       if (!hadEvent && !item.timelineEventHidden && syncVisitedDestinationToTimeline(item, { render:false })) {
         migratedVisitedDestinations++;
