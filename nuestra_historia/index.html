@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#fff7fa" />
-  <title>Nuestra historia — Oliver & Iveth · V22</title>
+  <title>Nuestra historia — Oliver & Iveth · V27</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <style>
     :root {
@@ -2326,6 +2326,163 @@
   @media(max-width:520px) { .nh-cloud-dialog { border-radius:14px; padding:24px 19px; } .nh-cloud-actions > button { flex:1; } }
 </style>
 
+
+  <style id="v27-mobile-readability">
+    /* V27 · Lectura, navegación y controles cómodos en teléfonos. */
+    html { overflow-x: clip; scroll-padding-top: 108px; }
+    body { min-width: 0; overflow-x: clip; }
+    img, svg, video, canvas { max-width: 100%; }
+    .wrap { min-width: 0; }
+    .song-card, .memory-card, .moment, .destination-card, .capsule-card,
+    .plans-wrap, .roulette-shell, .destination-shell, .letter-panel { min-width: 0; }
+    .song-copy, .destination-card-copy, .section-head, .section-head > div { min-width: 0; }
+    .song-copy h3, .section-head h2, .letter-panel h2, .moment h3 { overflow-wrap: anywhere; }
+    button, a, summary, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+
+    @media (max-width: 800px) {
+      .topbar { z-index: 60; }
+      .nav {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto;
+        grid-template-areas: "brand menu" "tools tools";
+        align-items: center;
+        gap: 10px 12px;
+        padding: 10px 14px;
+      }
+      .brand { grid-area: brand; min-width: 0; font-size: clamp(16px, 4vw, 19px); }
+      .brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .nav-menu { grid-area: menu; margin: 0; }
+      .nav-menu > summary { min-height: 42px; padding: 9px 12px; }
+      .nav-menu-panel { max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
+      .nav-tools {
+        grid-area: tools;
+        width: 100%; min-width: 0;
+        display: flex; flex-direction: column; align-items: stretch;
+        gap: 8px;
+      }
+      .palette-switch {
+        width: 100%; min-width: 0; display: grid;
+        grid-template-columns: repeat(3, minmax(0,1fr));
+        gap: 4px; padding: 4px; border-radius: 13px;
+      }
+      .palette-label { display: none !important; }
+      .palette-choice {
+        display: flex; min-width: 0; min-height: 44px;
+        flex-direction: column; justify-content: center; align-items: center;
+        gap: 4px; padding: 6px 4px; border-radius: 9px;
+        font-size: clamp(9px, 2.5vw, 11px) !important;
+        line-height: 1.2; text-align: center; white-space: normal;
+      }
+      .palette-dot { width: 10px; height: 10px; flex-basis: 10px; }
+      .nav-tools .nh-cloud-open {
+        display: inline-flex !important; justify-content: center; align-items: center;
+        width: 100%; min-height: 43px; margin: 0; padding: 9px 12px;
+        border-radius: 11px; font-size: 11px; white-space: normal;
+      }
+      .nav-tools > a.nav-cta { display: none !important; }
+      .wrap { padding-inline: 17px; }
+      .section { padding-block: 48px; }
+      .section-head { margin-bottom: 22px; }
+      .section-head h2 { font-size: clamp(27px, 6.5vw, 36px); line-height: 1.12; }
+      .section-desc { margin-top: 10px; font-size: 13px; line-height: 1.65; }
+      .hero { padding-top: 36px; }
+      .hero-copy { min-width: 0; }
+      .hero-copy p { font-size: 14px; line-height: 1.7; }
+      .hero-art { min-width: 0; }
+      .destination-layout { grid-template-columns: minmax(0,1fr); }
+      .destination-form, .destination-shell { min-width: 0; }
+      .destination-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .timeline { max-width: 100%; }
+      .plans-wrap, .roulette-shell, .destination-shell { padding: 17px; }
+      .letter-panel { padding: 26px 22px; }
+      .letter-panel h2 { font-size: clamp(30px, 7vw, 39px); line-height: 1.1; }
+      .letter-text { font-size: 17px; line-height: 1.6; }
+      .song-entry-panel .song-entry-heading { padding: 17px; }
+      .song-entry-panel #songForm { padding: 16px; }
+      .song-help { font-size: 12px; line-height: 1.6; }
+      .map-note { font-size: 10px; line-height: 1.4; }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { padding-inline: 15px; }
+      .hero { gap: 12px; }
+      h1 { font-size: clamp(39px, 12vw, 53px); line-height: .98; overflow-wrap: anywhere; }
+      .hero-art { min-height: 315px; }
+      .photo-frame { height: 285px; width: 82%; }
+      .section { padding-block: 41px; }
+      .section-head h2 { font-size: clamp(26px, 7vw, 33px); }
+      .section-desc { font-size: 13px; }
+      .memory-grid, .plan-grid, .destination-list, .song-form-grid, .memory-form-grid,
+      .field-row, .achievement-form-grid { grid-template-columns: minmax(0,1fr) !important; }
+      .memory-card:first-child { grid-column: auto; }
+      .memory-card { min-height: 0; }
+      .plans-wrap, .roulette-shell { padding: 15px 13px; }
+      .plans-top { gap: 8px; }
+      .plan-group h4 { font-size: 11px; }
+      .check-row { font-size: 14px; line-height: 1.55; gap: 10px; }
+      .check-row input { width: 20px; height: 20px; flex-basis: 20px; }
+      .song-card { grid-template-columns: minmax(0,1fr); gap: 15px; padding: 19px 15px; text-align: center; }
+      .record { width: 112px; height: 112px; }
+      .song-copy h3 { font-size: 26px; line-height: 1.15; }
+      .song-copy p { font-size: 13px; line-height: 1.6; }
+      .song-status { font-size: 10px; }
+      .song-remove { min-height: 40px; padding: 9px 12px; }
+      .song-form-actions .btn, .memory-entry-panel form .btn, .destination-submit { width: 100%; min-height: 44px; }
+      .field input, .field textarea, .field select,
+      .song-field input, .song-field textarea,
+      .manual-plan-row input, .roulette-add-row input,
+      .memory-entry-panel input, .memory-entry-panel textarea,
+      .nh-cloud-field input { min-height: 44px; font-size: 16px !important; }
+      textarea { line-height: 1.5; }
+      .destination-stat { min-width: 0; flex: 1 1 42%; }
+      .destination-card { grid-template-columns: 76px minmax(0,1fr); gap: 9px; }
+      .destination-thumb { width: 76px; height: 82px; }
+      #worldMap { height: 320px; }
+      .map-frame { min-height: 320px; }
+      .letter-panel { padding: 23px 18px; }
+      .letter-panel h2 { font-size: 32px; }
+      .letter-text { font-size: 16px; }
+      .timeline-hint { justify-content: flex-start; font-size: 10px; }
+      .capsule-card { padding: 16px; }
+      .capsule-card h3 { font-size: 22px; }
+      .background-audio-dock {
+        right: 9px; left: 9px; bottom: max(9px, env(safe-area-inset-bottom));
+        width: auto; max-width: none; border-radius: 14px;
+      }
+      .background-audio-summary { min-height: 56px; padding: 7px 10px; gap: 8px; }
+      .background-audio-icon { width: 35px; height: 35px; flex-basis: 35px; }
+      .background-audio-heading strong { font-size: 14px; }
+      .background-audio-state { font-size: 8px; }
+      .background-audio-dock[open] .background-audio-panel { max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
+      .background-audio-panel { padding: 0 12px 12px; }
+      .background-audio-description { font-size: 11px; line-height: 1.5; }
+      .background-audio-panel select { min-height: 44px; font-size: 14px; }
+      .background-audio-play, .background-audio-mute { min-height: 42px; font-size: 11px; }
+      .background-audio-volume { font-size: 11px; }
+      .background-audio-volume input { min-height: 26px; }
+      .toast { bottom: 86px; max-width: calc(100vw - 28px); text-align: center; font-size: 12px; }
+      .nh-cloud-dialog { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+    }
+
+    @media (max-width: 380px) {
+      .nav { padding-inline: 10px; }
+      .wrap { padding-inline: 13px; }
+      .palette-choice { font-size: 8.5px !important; padding-inline: 2px; }
+      .nav-menu > summary { padding-inline: 9px; }
+      .brand { font-size: 15px; }
+      .hero-art { min-height: 286px; }
+      .photo-frame { height: 260px; }
+      .destination-card { grid-template-columns: minmax(0,1fr); }
+      .destination-thumb { width: 100%; height: 125px; }
+      .background-audio-state { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+
 </head>
 <body>
   <header class="topbar">
@@ -2820,7 +2977,7 @@
       <span class="background-audio-chevron" aria-hidden="true">⌃</span>
     </summary>
     <div class="background-audio-panel">
-      <p class="background-audio-description">Primero agregá una canción con su archivo de audio en la banda sonora. Después podés elegirla aquí y escucharla mientras recorrés la página.</p>
+      <p class="background-audio-description">Elegí cualquier canción con audio de Iveth · Jardín, Oliver · Laboratorio o Ambos · Encuentro. La selección se mantiene mientras recorrés los tres rincones.</p>
       <label class="background-audio-label" for="backgroundAudioSelect">Canción elegida</label>
       <select id="backgroundAudioSelect"><option value="">Todavía no hay canciones con audio</option></select>
       <div class="background-audio-controls">
@@ -4082,7 +4239,13 @@
     }
 
     function renderBackgroundSongOptions() {
-      const available = songs.filter(song => song && (song.hasFile || song.audioUrl) && (song.world || 'shared') === activePalette);
+      // La música de fondo es una biblioteca común: puede tomar canciones de cualquiera de los tres rincones.
+      const worldOrder = { rose:0, 'black-rose':1, shared:2 };
+      const worldLabels = { rose:'Iveth · Jardín', 'black-rose':'Oliver · Laboratorio', shared:'Ambos · Encuentro' };
+      const available = songs
+        .filter(song => song && (song.hasFile || song.audioUrl))
+        .slice()
+        .sort((a,b) => (worldOrder[a.world || 'shared'] ?? 2) - (worldOrder[b.world || 'shared'] ?? 2) || Number(a.createdAt || 0) - Number(b.createdAt || 0));
       const stillExists = available.some(song => song.id === selectedBackgroundSongId);
       if (!stillExists && selectedBackgroundSongId) {
         backgroundAudio.pause();
@@ -4092,7 +4255,10 @@
         selectedBackgroundSongId = '';
         try { localStorage.removeItem(backgroundAudioStorageKey); } catch (_) {}
       }
-      backgroundAudioSelect.innerHTML = '<option value="">Elegí una canción agregada…</option>' + available.map(song => `<option value="${safeText(song.id)}">${safeText(song.title)}${song.artist ? ` · ${safeText(song.artist)}` : ''}</option>`).join('');
+      backgroundAudioSelect.innerHTML = '<option value="">Elegí una canción de cualquiera de los tres rincones…</option>' + available.map(song => {
+        const worldLabel = worldLabels[song.world || 'shared'] || worldLabels.shared;
+        return `<option value="${safeText(song.id)}">${safeText(song.title)}${song.artist ? ` · ${safeText(song.artist)}` : ''} — ${safeText(worldLabel)}</option>`;
+      }).join('');
       backgroundAudioSelect.value = stillExists ? selectedBackgroundSongId : '';
       backgroundAudioSelect.disabled = available.length === 0;
       if (!available.length) {
@@ -4779,48 +4945,24 @@
   applyV20SessionScopes();
   if (typeof renderMemories === 'function') renderMemories();
 
-  // Cada rincón recuerda su propia canción de fondo seleccionada.
-  // Migra la selección anterior a la sesión activa sin borrar la preferencia heredada.
+  // V27 · Una sola selección de música de fondo para toda la web.
+  // Conserva la última selección global; si una versión anterior solo guardó preferencias por rincón,
+  // migra la del rincón activo (o la primera disponible) a la preferencia global.
   const v20BackgroundSelectionsKey = 'nuestraHistoria.backgroundSong.worlds.v1';
-  let v20BackgroundSelections = {};
   try {
-    const savedSelections = JSON.parse(localStorage.getItem(v20BackgroundSelectionsKey) || '{}');
-    if (savedSelections && typeof savedSelections === 'object' && !Array.isArray(savedSelections)) v20BackgroundSelections = savedSelections;
-  } catch (_) { v20BackgroundSelections = {}; }
-  try {
-    const legacyBackgroundSong = localStorage.getItem(backgroundAudioStorageKey) || '';
-    if (legacyBackgroundSong && !v20BackgroundSelections[activePalette]) {
-      v20BackgroundSelections[activePalette] = legacyBackgroundSong;
-      localStorage.setItem(v20BackgroundSelectionsKey, JSON.stringify(v20BackgroundSelections));
+    const globalChoice = localStorage.getItem(backgroundAudioStorageKey) || '';
+    const oldSelections = JSON.parse(localStorage.getItem(v20BackgroundSelectionsKey) || '{}');
+    if (!globalChoice && oldSelections && typeof oldSelections === 'object' && !Array.isArray(oldSelections)) {
+      const migratedChoice = oldSelections[activePalette] || oldSelections.shared || oldSelections.rose || oldSelections['black-rose'] || '';
+      if (migratedChoice) localStorage.setItem(backgroundAudioStorageKey, migratedChoice);
     }
-  } catch (_) {}
-
-  function persistV20BackgroundSelections() {
-    try { localStorage.setItem(v20BackgroundSelectionsKey, JSON.stringify(v20BackgroundSelections)); } catch (_) {}
+    localStorage.removeItem(v20BackgroundSelectionsKey);
+  } catch (_) { /* La selección manual seguirá disponible aunque no se pueda migrar la preferencia antigua. */ }
+  selectedBackgroundSongId = localStorage.getItem(backgroundAudioStorageKey) || selectedBackgroundSongId || '';
+  renderBackgroundSongOptions();
+  if (selectedBackgroundSongId && songs.some(song => song.id === selectedBackgroundSongId && (song.hasFile || song.audioUrl))) {
+    prepareBackgroundSong(selectedBackgroundSongId);
   }
-  let v20BackgroundRenderedPalette = activePalette;
-  const v20OriginalRenderBackgroundSongOptions = renderBackgroundSongOptions;
-  const v20OriginalPrepareBackgroundSong = prepareBackgroundSong;
-  renderBackgroundSongOptions = function() {
-    if (v20BackgroundRenderedPalette !== activePalette) {
-      backgroundAudio.pause(); backgroundAudio.removeAttribute('src'); backgroundAudio.load();
-      if (backgroundAudioObjectUrl) { URL.revokeObjectURL(backgroundAudioObjectUrl); backgroundAudioObjectUrl = null; }
-      v20BackgroundRenderedPalette = activePalette;
-    }
-    selectedBackgroundSongId = v20BackgroundSelections[activePalette] || '';
-    v20OriginalRenderBackgroundSongOptions();
-    if (selectedBackgroundSongId) {
-      v20BackgroundSelections[activePalette] = selectedBackgroundSongId;
-      if (!backgroundAudio.src) v20OriginalPrepareBackgroundSong(selectedBackgroundSongId);
-    } else delete v20BackgroundSelections[activePalette];
-    persistV20BackgroundSelections();
-  };
-  prepareBackgroundSong = async function(id) {
-    if (id) v20BackgroundSelections[activePalette] = id;
-    else delete v20BackgroundSelections[activePalette];
-    persistV20BackgroundSelections();
-    await v20OriginalPrepareBackgroundSong(id);
-  };
 
   // Explica visualmente a qué rincón pertenece cada espacio sin duplicar las colecciones.
   const v20ScopeNotes = {
