@@ -2865,6 +2865,34 @@
   }
 </style>
 
+
+<style id="v45-capsule-media-picker-styles">
+  .capsule-media-field-title { display:block; margin:0 0 8px; color:var(--ink); font-size:11px; line-height:1.4; font-weight:750; }
+  .capsule-media-field-title span { color:var(--muted); font-weight:500; }
+  .capsule-media-input { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+  .capsule-media-picker { display:flex; align-items:center; gap:12px; width:100%; min-height:66px; padding:12px 14px; border:1px dashed color-mix(in srgb,var(--rose) 48%,var(--line)); border-radius:13px; background:color-mix(in srgb,var(--rose-light) 28%,var(--paper)); color:var(--ink); cursor:pointer; transition:border-color .18s,background .18s,transform .18s; }
+  .capsule-media-picker:hover { border-color:var(--rose); background:color-mix(in srgb,var(--rose-light) 48%,var(--paper)); }
+  .capsule-media-input:focus-visible + .capsule-media-picker { outline:3px solid color-mix(in srgb,var(--rose) 35%,transparent); outline-offset:3px; }
+  .capsule-media-picker-icon { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; border-radius:11px; background:var(--rose-light); color:var(--rose); font-size:24px; line-height:1; }
+  .capsule-media-picker strong,.capsule-media-picker small { display:block; }
+  .capsule-media-picker strong { font-size:12px; }
+  .capsule-media-picker small { margin-top:4px; color:var(--muted); font-size:10px; line-height:1.4; }
+  .capsule-media-preview { display:grid; grid-template-columns:minmax(0,150px) minmax(0,1fr); gap:12px; align-items:center; margin-top:10px; padding:9px; border:1px solid var(--line); border-radius:12px; background:var(--paper-2); }
+  .capsule-media-preview[hidden] { display:none !important; }
+  .capsule-media-preview img { display:block; width:100%; max-height:116px; object-fit:cover; border-radius:8px; background:var(--paper); }
+  .capsule-media-preview-info { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:9px; }
+  .capsule-media-preview-info strong { max-width:100%; color:var(--ink); font-size:11px; overflow-wrap:anywhere; }
+  .capsule-media-remove { min-height:34px; padding:7px 11px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--rose); font:700 10px var(--sans); cursor:pointer; }
+  .capsule-media-status { min-height:1.3em; margin:6px 0 0; color:var(--muted); font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
+  .capsule-media-status.is-error { color:#b04455; }
+  .capsule-media-status.is-success { color:#347457; }
+  @media(max-width:520px) {
+    .capsule-media-picker { min-height:62px; padding:11px; }
+    .capsule-media-preview { grid-template-columns:minmax(0,112px) minmax(0,1fr); }
+    .capsule-media-preview img { max-height:100px; }
+  }
+</style>
+
 </head>
 <body>
   <header class="topbar">
@@ -3324,9 +3352,19 @@
                 <div class="capsule-field capsule-field-wide"><label for="capsuleDate">¿Cuándo quieren abrirlo?</label><input id="capsuleDate" name="openDate" type="date" required></div>
                 <div class="capsule-field capsule-field-wide"><label for="capsuleMessage">Lo que quieren decirle al futuro</label><textarea id="capsuleMessage" name="message" rows="5" maxlength="1800" placeholder="Escriban aquí aquello que quieran recordar cuando llegue ese día…" required></textarea></div>
                 <div class="capsule-field capsule-field-wide capsule-attachment-field">
-                  <label for="capsuleMediaFile">Foto o GIF para guardar (opcional)</label>
-                  <input id="capsuleMediaFile" name="media" type="file" accept="image/*">
-                  <small>Podés subir una fotografía o un GIF animado. Se verá solamente cuando la cápsula se abra. Máximo 15 MB.</small>
+                  <span class="capsule-media-field-title">Una imagen para el futuro <span>(opcional)</span></span>
+                  <input id="capsuleMediaFile" class="capsule-media-input" name="media" type="file"
+                    accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="capsuleMediaHelp capsuleMediaStatus">
+                  <label class="capsule-media-picker" for="capsuleMediaFile">
+                    <span class="capsule-media-picker-icon" aria-hidden="true">＋</span>
+                    <span><strong>Elegir foto o GIF</strong><small>JPG, PNG, GIF o WebP · Máximo 15 MB</small></span>
+                  </label>
+                  <div class="capsule-media-preview" id="capsuleMediaPreview" hidden>
+                    <img id="capsuleMediaPreviewImage" alt="Vista previa de la imagen que se guardará en la cápsula">
+                    <div class="capsule-media-preview-info"><strong id="capsuleMediaFileName"></strong><button type="button" id="capsuleMediaRemove" class="capsule-media-remove">Quitar imagen</button></div>
+                  </div>
+                  <small id="capsuleMediaHelp">La foto o el GIF permanecerán ocultos hasta el día de apertura. Para guardarlos necesitás tener la nube conectada.</small>
+                  <p class="capsule-media-status" id="capsuleMediaStatus" role="status" aria-live="polite">Todavía no elegiste una imagen.</p>
                 </div>
                 <div class="capsule-field capsule-field-wide">
                   <label for="capsuleSongMode">Música para acompañar el mensaje</label>
@@ -4175,8 +4213,16 @@
       } catch (error) { console.warn('No se pudo borrar la copia antigua del audio:', error); }
     }
     async function storeAudioFile(id, file) {
-      if (!window.NHCloud?.isAuthenticated()) throw new Error('Iniciá sesión en la nube antes de subir una canción.');
-      await window.NHCloud.uploadAudio(id, file);
+      if (!window.NHCloud?.isAuthenticated()) throw new Error('Iniciá sesión en la nube antes de subir el archivo.');
+      try {
+        await window.NHCloud.uploadAudio(id, file);
+      } catch (error) {
+        const detail = String(error?.message || error || '');
+        if (file?.type?.startsWith('image/') && /mime|content.?type|not allowed|unsupported|415|400/i.test(detail)) {
+          throw new Error('Supabase está rechazando el formato de imagen. Ejecutá una vez el archivo supabase_fix_capsule_images.sql en el SQL Editor y volvé a intentarlo.');
+        }
+        throw error;
+      }
     }
     async function getAudioFile(id) {
       if (!window.NHCloud?.isAuthenticated()) throw new Error('Iniciá sesión en la nube para escuchar esta canción.');
@@ -7120,6 +7166,71 @@
     }
   };
   document.querySelectorAll('input[type="file"]').forEach(enhance);
+})();
+</script>
+
+
+<script id="v45-capsule-media-picker">
+(() => {
+  'use strict';
+  const input = document.getElementById('capsuleMediaFile');
+  const preview = document.getElementById('capsuleMediaPreview');
+  const previewImage = document.getElementById('capsuleMediaPreviewImage');
+  const fileName = document.getElementById('capsuleMediaFileName');
+  const removeButton = document.getElementById('capsuleMediaRemove');
+  const status = document.getElementById('capsuleMediaStatus');
+  const form = document.getElementById('capsuleForm');
+  if (!input || !preview || !previewImage || !fileName || !removeButton || !status || !form) return;
+
+  let previewUrl = '';
+  const allowedTypes = new Set(['image/jpeg','image/png','image/gif','image/webp']);
+  function setStatus(message, kind = '') {
+    status.textContent = message;
+    status.className = `capsule-media-status${kind ? ` is-${kind}` : ''}`;
+  }
+  function clearPreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = '';
+    preview.hidden = true;
+    previewImage.removeAttribute('src');
+    fileName.textContent = '';
+  }
+  input.addEventListener('change', () => {
+    clearPreview();
+    const file = input.files?.[0];
+    if (!file) {
+      setStatus('Todavía no elegiste una imagen.');
+      return;
+    }
+    if (!allowedTypes.has(file.type)) {
+      input.value = '';
+      setStatus('Ese formato no es compatible. Elegí JPG, PNG, GIF o WebP.', 'error');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      input.value = '';
+      setStatus('La imagen supera los 15 MB. Elegí un archivo más liviano.', 'error');
+      return;
+    }
+    previewUrl = URL.createObjectURL(file);
+    previewImage.src = previewUrl;
+    fileName.textContent = file.name;
+    preview.hidden = false;
+    setStatus(file.type === 'image/gif' ? 'GIF seleccionado. La animación se conservará.' : 'Imagen seleccionada. Se revelará al abrir la cápsula.', 'success');
+  });
+  removeButton.addEventListener('click', () => {
+    input.value = '';
+    clearPreview();
+    setStatus('Imagen quitada. Podés elegir otra.');
+  });
+  form.addEventListener('reset', () => {
+    setTimeout(() => {
+      input.value = '';
+      clearPreview();
+      setStatus('Todavía no elegiste una imagen.');
+    }, 0);
+  });
+  window.addEventListener('beforeunload', clearPreview, {once:true});
 })();
 </script>
 
